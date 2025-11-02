@@ -2,6 +2,9 @@
 如果您是新版自定义按键，请编辑模块目录的 cust.sh 脚本，并按照提示自定义操作
 
 -------------------------------------------------------------------------------------------------
+# 弹出一个toast
+# 这里调用了cmd2gui，请前往酷安下载，@无敌战神领主
+am startservice -n com.cmd2gui/.svc -a Toast -e content "这是一个toast"
 
 # 微信付款码
 am start -n com.tencent.mm/.plugin.offline.ui.WalletOfflineCoinPurseUI
@@ -21,6 +24,14 @@ echo 500 > /sys/class/leds/led:torch_0/brightness;echo 1 > /sys/class/leds/led:s
 # 关手电筒（只支持骁龙设备）
 echo torch0_trigger > /sys/class/leds/led:torch_0/trigger;echo 0 > /sys/class/leds/led:torch_0/brightness;echo switch0_trigger > /sys/class/leds/led:switch_0/trigger;echo torch0_trigger > /sys/class/leds/led:torch_0/trigger
 
+# 开手电筒（只支持天玑设备，在一加Ace5至尊版上通过测试，其他设备路径可能略有不同）
+echo 4 > /sys/class/leds/white:flash-1/brightness;echo 4 > /sys/class/leds/white:flash-3/brightness
+
+# 关手电筒（只支持天玑设备，在一加Ace5至尊版上通过测试，其他设备路径可能略有不同）
+echo 0 > /sys/class/leds/white:flash-1/brightness;echo 0 > /sys/class/leds/white:flash-3/brightness
+
+# 如果你想用一行命令实现开关手电筒，可以把上面的命令发给deepseek，让它生成一个自动判断的命令
+
 # 开关蓝牙
 svc bluetooth enable
 svc bluetooth disable
@@ -31,19 +42,20 @@ am start --user 0 -n com.coloros.soundrecorder/.TransparentActivity >/dev/null 2
 # 关录音
 am force-stop com.coloros.soundrecorder
 
-# 开录屏
-screenrecord /sdcard/demo.mp4 >/dev/null 2>&1 &
-参数：
---size WxH	设置录制分辨率
---bit-rate X	设置比特率 Mbps，默认 4 Mbps
---time-limit	最大录制时长（秒），默认/上限一般为 180 秒
---bugreport	添加时间戳等调试信息
+# 开关录屏
+dumpsys activity services | grep -q "com.oplus.screenrecorder/.RecorderService" && am start-service -n com.oplus.screenrecorder/com.oplus.screenrecorder.floatwindow.services.CommandRecorderService --ez recorder_game true --ei recorder_command 3 || am start -n com.oplus.screenrecorder/.MainActivity
 
-# 关录屏
-pkill -l screenrecord
+# 截屏
+service call color_screenshot 1
 
-# 打开相机
-am start -n com.oplus.camera/com.oplus.camera.Camera
+# 小布识屏 (不要在桌面或锁屏打开，会出Bug)
+am start-foreground-service -a com.coloros.directui.SidebarScenesFunction -n com.coloros.directui/.DirectUIServices --es extra_entrance_function "full_screen_ocr"
+
+# 小布记忆
+am start-foreground-service -p "com.coloros.colordirectservice" -a "coloros.colordirectservice.intent.action.COLLECT_DATA" --ei "triggerType" 2
+
+# 打开相机 (息屏可用，am start两次是因为第一次有概率弹不出来)
+if dumpsys power | grep "mWakefulness=" | grep -q "Dozing"; then sendevent /dev/input/event2 1 116 1; sendevent /dev/input/event2 0 0 0; sleep 0.1; sendevent /dev/input/event2 1 116 0; sendevent /dev/input/event2 0 0 0; sleep 0.2; fi; am start -n com.oplus.camera/.component.TinyCameraQuickStartActivity; sleep 0.2; am start -n com.oplus.camera/.component.TinyCameraQuickStartActivity
 
 # 开始录制视频
 am start -W -a android.media.action.VIDEO_CAMERA && sleep 1 && input keyevent KEYCODE_VOLUME_UP
